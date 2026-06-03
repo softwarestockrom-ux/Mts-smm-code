@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MTS SMM Services</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #07090f;
+            --bg2: #0d1120;
+            --bg3: #111827;
+            --card: rgba(13,17,32,0.85);
+            --border: rgba(99,179,237,0.15);
+            --border-active: rgba(99,179,237,0.5);
+            --accent: #3b82f6;
+            --accent2: #06b6d4;
+            --success: #10b981;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --radius: 16px;
+            --radius-lg: 24px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Space Grotesk',sans-serif; }
+        body { background:var(--bg); color:var(--text); min-height:100vh; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:var(--bg2); }
+        ::-webkit-scrollbar-thumb { background:var(--accent); border-radius:10px; }
+
+        /* Layout */
+        .sidebar { position:fixed; top:0; left:-270px; width:260px; height:100%; background:var(--bg2); z-index:1000; transition:.25s cubic-bezier(.4,0,.2,1); padding:24px; border-right:1px solid var(--border); }
+        .sidebar.open { left:0; }
+        .overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:999; display:none; backdrop-filter:blur(2px); }
+        .main-content { padding:20px; max-width:900px; margin:0 auto; }
+        
+        /* Top bar */
+        .top-bar { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:var(--bg2); border-radius:50px; margin-bottom:24px; border:1px solid var(--border); }
+        .top-bar-title { font-family:'Syne',sans-serif; font-weight:800; font-size:15px; letter-spacing:.5px; background:linear-gradient(135deg,#60a5fa,#06b6d4); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+        /* Cards */
+        .glass-card { background:var(--card); border-radius:var(--radius-lg); border:1px solid var(--border); padding:24px; margin-bottom:20px; backdrop-filter:blur(10px); }
+        
+        /* Buttons */
+        .btn { border:none; padding:11px 24px; border-radius:50px; color:white; cursor:pointer; font-weight:600; font-size:14px; transition:.2s; display:inline-flex; align-items:center; gap:8px; }
+        .btn:hover { opacity:.88; transform:translateY(-1px); }
+        .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); }
+        .btn-success { background:linear-gradient(135deg,#059669,var(--success)); }
+        .btn-secondary { background:#1e293b; }
+        .btn-danger { background:linear-gradient(135deg,#dc2626,var(--danger)); }
+        .btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+
+        /* Inputs */
+        .input-wrap { margin:10px 0; }
+        .input-label { font-size:12px; color:var(--muted); margin-bottom:6px; display:block; font-weight:500; letter-spacing:.3px; }
+        input, select, textarea {
+            background:var(--bg3); border:1px solid #1e293b; padding:11px 16px;
+            border-radius:var(--radius); color:var(--text); width:100%;
+            font-family:'Space Grotesk',sans-serif; font-size:14px;
+            transition:.2s; outline:none;
+        }
+        input:focus, select:focus, textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+        input::placeholder, textarea::placeholder { color:var(--muted); }
+        select option { background:var(--bg3); }
+        textarea { resize:vertical; min-height:90px; }
+        input.error, select.error, textarea.error { border-color:var(--danger) !important; }
+
+        /* Platform icons */
+        .platform-icons { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+        .platform-icon-item {
+            background:#1e293b; border-radius:50px; padding:8px 16px; cursor:pointer;
+            display:flex; align-items:center; gap:8px; font-size:12px; font-weight:500;
+            border:1px solid transparent; transition:.2s;
+        }
+        .platform-icon-item:hover { border-color:var(--border-active); }
+        .platform-icon-item.active { background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(6,182,212,.2)); border-color:var(--accent); color:#60a5fa; }
+
+        /* Category buttons */
+        .category-buttons { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+        .category-btn {
+            background:#1e293b; padding:6px 14px; border-radius:50px; cursor:pointer;
+            font-size:12px; font-weight:500; border:1px solid transparent; transition:.2s;
+        }
+        .category-btn:hover { border-color:var(--border-active); }
+        .category-btn.active { background:rgba(59,130,246,.2); border-color:var(--accent); color:#93c5fd; }
+
+        /* Service info box */
+        .service-detail-box {
+            background:linear-gradient(135deg,rgba(59,130,246,.05),rgba(6,182,212,.05));
+            border:1px solid var(--border-active); border-radius:var(--radius); padding:16px; margin:14px 0;
+            animation: fadeIn .3s ease;
+        }
+        .service-detail-box h4 { font-size:13px; color:var(--accent2); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+        .service-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+        .service-tag { background:rgba(99,179,237,.1); border:1px solid rgba(99,179,237,.2); border-radius:20px; padding:3px 10px; font-size:11px; color:#93c5fd; }
+        .service-tag.warn { background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.3); color:#fcd34d; }
+        .service-tag.success { background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); color:#6ee7b7; }
+        .rate-badge {
+            display:inline-flex; align-items:center; gap:6px; background:rgba(16,185,129,.15);
+            border:1px solid rgba(16,185,129,.3); border-radius:10px; padding:4px 12px; font-size:13px; color:#6ee7b7; margin-bottom:6px;
+        }
+
+        /* Description box */
+        .description-box {
+            background:var(--bg3); border:1px solid #1e293b; border-radius:var(--radius);
+            padding:14px 16px; margin:14px 0; font-size:13px; color:#94a3b8; line-height:1.6;
+            animation: fadeIn .3s ease;
+        }
+        .description-box h5 { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px; }
+
+        /* Order summary */
+        .order-summary {
+            background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(6,182,212,.05));
+            border:1px solid rgba(16,185,129,.3); border-radius:var(--radius); padding:18px; margin:16px 0;
+            animation: fadeIn .3s ease;
+        }
+        .order-summary h4 { color:var(--success); margin-bottom:14px; display:flex; align-items:center; gap:8px; font-size:14px; }
+        .summary-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.04); font-size:13px; }
+        .summary-row:last-child { border-bottom:none; }
+        .summary-row .label { color:var(--muted); }
+        .summary-row .value { font-weight:600; color:var(--text); }
+        .summary-row.total .value { color:var(--success); font-size:16px; }
+
+        /* Warning */
+        .qty-warning { color:var(--warn); font-size:12px; margin-top:4px; display:flex; align-items:center; gap:5px; }
+
+        /* Extra field section */
+        .extra-field-section { animation: fadeIn .3s ease; }
+
+        /* Country dropdown */
+        .country-select-wrap { position:relative; }
+
+        /* Toast */
+        .toast {
+            position:fixed; bottom:24px; right:24px; background:var(--bg2); padding:12px 20px;
+            border-radius:50px; z-index:2000; border-left:3px solid var(--success);
+            font-size:13px; box-shadow:0 10px 40px rgba(0,0,0,.4);
+            animation: slideUp .3s ease;
+        }
+
+        /* Modal */
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:1099; display:none; backdrop-filter:blur(4px); }
+        .modal {
+            position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(.95);
+            background:var(--bg2); border-radius:var(--radius-lg); padding:32px;
+            width:92%; max-width:500px; z-index:1100; display:none;
+            border:1px solid var(--border-active); max-height:88vh; overflow-y:auto;
+            transition:.3s cubic-bezier(.34,1.56,.64,1);
+        }
+        .modal.show { transform:translate(-50%,-50%) scale(1); }
+        .modal-icon { width:70px; height:70px; background:linear-gradient(135deg,rgba(16,185,129,.2),rgba(6,182,212,.2)); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:28px; color:var(--success); border:2px solid rgba(16,185,129,.4); }
+        .order-detail-grid { display:grid; gap:10px; margin-top:18px; text-align:left; }
+        .order-detail-row { background:var(--bg3); border-radius:12px; padding:12px 16px; display:flex; flex-direction:column; gap:3px; }
+        .order-detail-row .key { font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); }
+        .order-detail-row .val { font-size:14px; font-weight:600; color:var(--text); word-break:break-all; }
+        .order-id-badge { background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:50px; padding:4px 14px; font-size:13px; font-weight:700; display:inline-block; margin-top:4px; }
+
+        /* Currency */
+        .currency-btn-group { display:flex; gap:6px; flex-wrap:wrap; }
+        .currency-btn { background:#1e293b; padding:6px 12px; border-radius:20px; cursor:pointer; font-size:11px; display:flex; align-items:center; gap:4px; border:1px solid transparent; transition:.2s; }
+        .currency-btn.active { background:rgba(59,130,246,.2); border-color:var(--accent); }
+
+        /* Balance */
+        .balance-card { background:linear-gradient(135deg,rgba(59,130,246,.1),rgba(6,182,212,.1)); border:1px solid rgba(59,130,246,.2); border-radius:var(--radius-lg); padding:18px 24px; margin-bottom:20px; display:flex; align-items:center; gap:14px; }
+        .balance-icon { width:44px; height:44px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+        .balance-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+        .balance-amount { font-family:'Syne',sans-serif; font-size:22px; font-weight:800; color:white; }
+
+        /* Sidebar nav */
+        .sidebar-nav-link { color:var(--muted); text-decoration:none; padding:10px 12px; border-radius:12px; display:flex; align-items:center; gap:10px; font-size:14px; transition:.2s; }
+        .sidebar-nav-link:hover, .sidebar-nav-link.active { background:rgba(59,130,246,.1); color:#60a5fa; }
+
+        /* Divider */
+        .divider { border:none; border-top:1px solid #1e293b; margin:16px 0; }
+
+        /* Section label */
+        .section-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+        .section-label::after { content:''; flex:1; height:1px; background:#1e293b; }
+
+        @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+        /* Auth page */
+        .auth-card { max-width:420px; margin:60px auto; }
+        .auth-title { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; margin-bottom:6px; background:linear-gradient(135deg,#60a5fa,#06b6d4); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        
+        @media(max-width:600px){ .modal { padding:24px; } }
+    </style>
+</head>
+<body>
+<div id="overlay" class="overlay"></div>
+<div id="modalOverlay" class="modal-overlay"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar" class="sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+        <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;background:linear-gradient(135deg,#60a5fa,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">MTS SMM</span>
+        <i class="fas fa-times" id="closeSidebar" style="cursor:pointer;color:var(--muted);"></i>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;">
+        <a href="#" data-page="home" class="sidebar-nav-link"><i class="fas fa-home fa-fw"></i> Home</a>
+        <a href="#" data-page="dashboard" class="sidebar-nav-link"><i class="fas fa-tachometer-alt fa-fw"></i> Dashboard</a>
+        <a href="#" data-page="services" class="sidebar-nav-link"><i class="fas fa-box fa-fw"></i> Services</a>
+        <a href="#" data-page="addfunds" class="sidebar-nav-link"><i class="fas fa-wallet fa-fw"></i> Add Funds</a>
+        <a href="#" data-page="profile" class="sidebar-nav-link"><i class="fas fa-user-edit fa-fw"></i> Profile</a>
+        <a href="#" data-page="joinus" class="sidebar-nav-link"><i class="fas fa-user-plus fa-fw"></i> Join Us</a>
+        <a href="#" data-page="help" class="sidebar-nav-link"><i class="fas fa-question-circle fa-fw"></i> Help</a>
+    </div>
+    <hr class="divider" style="margin:20px 0;">
+    <div class="section-label">Currency</div>
+    <div class="currency-btn-group" id="currencyGroup">
+        <button class="currency-btn active" data-curr="PKR">🇵🇰 PKR</button>
+        <button class="currency-btn" data-curr="USD">🇺🇸 USD</button>
+        <button class="currency-btn" data-curr="AED">🇦🇪 AED</button>
+        <button class="currency-btn" data-curr="SAR">🇸🇦 SAR</button>
+        <button class="currency-btn" data-curr="INR">🇮🇳 INR</button>
+        <button class="currency-btn" data-curr="EUR">🇪🇺 EUR</button>
+    </div>
+    <button id="logoutBtn" class="btn btn-danger" style="width:100%;margin-top:24px;justify-content:center;">
+        <i class="fas fa-sign-out-alt"></i> Logout
+    </button>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+    <div class="top-bar">
+        <div id="menuBtn" style="cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;">
+            <i class="fas fa-bars"></i>
+        </div>
+        <div class="top-bar-title">MTS SMM Services</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+            <i class="fas fa-sync-alt" id="refreshBtn" style="cursor:pointer;color:var(--muted);font-size:13px;"></i>
+            <span id="userNameDisplay" style="font-size:13px;font-weight:600;">Guest</span>
+        </div>
+    </div>
+    <div id="pageContent">
+        <div style="text-align:center;padding:60px;color:var(--muted);">
+            <i class="fas fa-spinner fa-spin" style="font-size:24px;margin-bottom:10px;display:block;"></i>
+            Loading...
+        </div>
+    </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div id="successModal" class="modal">
+    <div style="text-align:center;">
+        <div class="modal-icon"><i class="fas fa-check"></i></div>
+        <h2 style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px;">Order Placed!</h2>
+        <p style="color:var(--muted);font-size:13px;">Your order has been submitted successfully.</p>
+        <div id="orderDetails" class="order-detail-grid"></div>
+        <button onclick="closeModal()" class="btn btn-success" style="width:100%;justify-content:center;margin-top:20px;">
+            <i class="fas fa-check"></i> Done
+        </button>
+    </div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwd4Sh48j--YZYD4ErvlVDS9n5iy2dFdE_bUvIZhNf4vCyy4t2zWtQksX4PKVaQc_bZAA/exec";
+
+let currentUser = null;
+let activeCurrency = "PKR";
+let rates   = { PKR:1, USD:0.0036, AED:0.0132, SAR:0.0135, INR:0.30, EUR:0.0033 };
+let symbols = { PKR:"Rs", USD:"$", AED:"د.إ", SAR:"﷼", INR:"₹", EUR:"€" };
+let allServices = [];
+let selectedService = null;
+let selectedPlatform = "";
+let selectedCategory = "All";
+
+// ─── PLATFORM DATA ────────────────────────────────────────────────────────
+const platformCategories = {
+    "Instagram":       ["Likes","Views","Followers","Comments","Saves","Shares"],
+    "TikTok":          ["Likes","Views","Followers","Comments","Shares"],
+    "Facebook":        ["Likes","Views","Followers","Comments","Shares"],
+    "YouTube":         ["Likes","Views","Subscribers","Watchtime","Comments"],
+    "Twitter":         ["Likes","Retweets","Followers","Views"],
+    "WhatsApp":        ["Traffic","Views","Members"],
+    "Snapchat":        ["Views","Followers"],
+    "Telegram":        ["Members","Views"],
+    "LinkedIn":        ["Likes","Followers","Views"],
+    "Pinterest":       ["Repins","Likes","Followers"],
+    "Discord":         ["Members"],
+    "Twitch":          ["Followers","Views"],
+    "Spotify":         ["Followers","Plays"],
+    "Google":          ["Traffic","Views"],
+    "Threads":         ["Likes","Followers","Views"],
+    "Website Traffic": ["Traffic","Views"]
+};
+
+const platforms = [
+    { name:"Instagram",       icon:"fab fa-instagram",  color:"#E4405F" },
+    { name:"TikTok",          icon:"fab fa-tiktok",     color:"#69C9D0" },
+    { name:"Facebook",        icon:"fab fa-facebook",   color:"#1877F2" },
+    { name:"YouTube",         icon:"fab fa-youtube",    color:"#FF0000" },
+    { name:"Twitter",         icon:"fab fa-twitter",    color:"#1DA1F2" },
+    { name:"WhatsApp",        icon:"fab fa-whatsapp",   color:"#25D366" },
+    { name:"Snapchat",        icon:"fab fa-snapchat",   color:"#FFFC00" },
+    { name:"Telegram",        icon:"fab fa-telegram",   color:"#26A5E4" },
+    { name:"LinkedIn",        icon:"fab fa-linkedin",   color:"#0A66C2" },
+    { name:"Pinterest",       icon:"fab fa-pinterest",  color:"#BD081C" },
+    { name:"Discord",         icon:"fab fa-discord",    color:"#5865F2" },
+    { name:"Twitch",          icon:"fab fa-twitch",     color:"#9146FF" },
+    { name:"Spotify",         icon:"fab fa-spotify",    color:"#1DB954" },
+    { name:"Google",          icon:"fab fa-google",     color:"#4285F4" },
+    { name:"Website Traffic", icon:"fas fa-globe",      color:"#3b82f6" }
+];
+
+const COUNTRIES = [
+    "Afghanistan","Albania","Algeria","Argentina","Australia","Austria","Azerbaijan",
+    "Bangladesh","Belgium","Brazil","Canada","Chile","China","Colombia","Denmark",
+    "Egypt","Ethiopia","Finland","France","Germany","Ghana","Greece","Hungary",
+    "India","Indonesia","Iran","Iraq","Ireland","Italy","Japan","Jordan","Kazakhstan",
+    "Kenya","Malaysia","Mexico","Morocco","Netherlands","New Zealand","Nigeria",
+    "Norway","Pakistan","Peru","Philippines","Poland","Portugal","Romania","Russia",
+    "Saudi Arabia","Senegal","Singapore","South Africa","South Korea","Spain","Sri Lanka",
+    "Sweden","Switzerland","Taiwan","Tanzania","Thailand","Turkey","UAE","UK","Ukraine",
+    "USA","Uzbekistan","Venezuela","Vietnam","Yemen","Zimbabwe"
+];
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────
+function showToast(msg, isErr=false) {
+    let t = document.createElement('div');
+    t.className = 'toast';
+    t.style.borderLeftColor = isErr ? '#ef4444' : '#10b981';
+    t.innerHTML = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+}
+
+function formatPrice(pkr) {
+    let v = (pkr * rates[activeCurrency]).toFixed(2);
+    let sym = symbols[activeCurrency];
+    let flag = {PKR:"🇵🇰",USD:"🇺🇸",AED:"🇦🇪",SAR:"🇸🇦",INR:"🇮🇳",EUR:"🇪🇺"}[activeCurrency]||"";
+    return `${flag} ${sym}${v}`;
+}
+
+function genOrderId() {
+    return "MTS-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase();
+}
+
+function closeModal() {
+    document.getElementById('successModal').style.display = 'none';
+    document.getElementById('successModal').classList.remove('show');
+    document.getElementById('modalOverlay').style.display = 'none';
+}
+
+async function apiCall(action, data={}) {
+    let payload = { action, ...data, sessionToken: localStorage.getItem("mts_token") };
+    let fd = new FormData();
+    fd.append("payload", JSON.stringify(payload));
+    try {
+        let res = await fetch(APPS_SCRIPT_URL, { method:"POST", body:fd });
+        return await res.json();
+    } catch(e) {
+        return { success:false, error:e.message };
+    }
+}
+
+async function loadServices() {
+    let res = await apiCall("getServices");
+    if(res.success && res.services) {
+        allServices = res.services;
+        showToast(`✅ Loaded ${allServices.length} services`);
+    } else {
+        // Demo services for testing UI
+        allServices = [
+            { id:"S001", name:"Instagram Likes – Real", platform:"Instagram", category:"Likes", pricePerUnit:5, minQty:100, maxQty:50000, deliveryTime:"1-2 Hours", description:"100% real Instagram likes from active accounts. Safe and reliable.", per1k:true, isAccount:false, requireEmail:false, requireLink:true, targetCountry:false, customComment:false },
+            { id:"S002", name:"Instagram Followers – HQ", platform:"Instagram", category:"Followers", pricePerUnit:8, minQty:50, maxQty:10000, deliveryTime:"2-6 Hours", description:"High quality Instagram followers with full profiles. Gradual delivery.", per1k:true, isAccount:false, requireEmail:false, requireLink:true, targetCountry:true, customComment:false },
+            { id:"S003", name:"Instagram Comments – Custom", platform:"Instagram", category:"Comments", pricePerUnit:15, minQty:10, maxQty:500, deliveryTime:"1-3 Hours", description:"Custom comments from real accounts. You provide the comment text.", per1k:false, isAccount:false, requireEmail:false, requireLink:true, targetCountry:false, customComment:true },
+            { id:"S004", name:"TikTok Views – Instant", platform:"TikTok", category:"Views", pricePerUnit:2, minQty:1000, maxQty:1000000, deliveryTime:"Instant", description:"Fast TikTok video views. No password needed.", per1k:true, isAccount:false, requireEmail:false, requireLink:true, targetCountry:false, customComment:false },
+            { id:"S005", name:"YouTube Subscribers", platform:"YouTube", category:"Subscribers", pricePerUnit:20, minQty:100, maxQty:5000, deliveryTime:"24-48 Hours", description:"Real YouTube subscribers. Lifetime guarantee.", per1k:true, isAccount:false, requireEmail:false, requireLink:true, targetCountry:false, customComment:false },
+            { id:"S006", name:"Instagram Account – Aged", platform:"Instagram", category:"Followers", pricePerUnit:500, minQty:1, maxQty:10, deliveryTime:"1-24 Hours", description:"Aged Instagram account with history. Full account access provided via email.", per1k:false, isAccount:true, requireEmail:true, requireLink:false, targetCountry:false, customComment:false },
+        ];
+    }
+}
+
+async function checkAuth() {
+    let token = localStorage.getItem("mts_token");
+    if(!token) { showAuthScreen(); return false; }
+    let res = await apiCall("verifySession", { token });
+    if(res.success && res.user) {
+        currentUser = res.user;
+        document.getElementById("userNameDisplay").innerText = currentUser.fullName?.split(" ")[0] || currentUser.username;
+        return true;
+    } else {
+        // Demo mode
+        currentUser = { fullName:"Demo User", username:"demo", wallet:5000 };
+        document.getElementById("userNameDisplay").innerText = "Demo";
+        return true;
+    }
+}
+
+// ─── AUTH SCREEN ──────────────────────────────────────────────────────────
+function showAuthScreen() {
+    document.getElementById("pageContent").innerHTML = `
+        <div class="glass-card auth-card">
+            <div class="auth-title">Welcome Back</div>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:20px;">Sign in to your MTS SMM account</p>
+            <div id="loginForm">
+                <div class="input-wrap"><span class="input-label">Email or Username</span><input type="text" id="loginEmail" placeholder="Enter email or username"></div>
+                <div class="input-wrap"><span class="input-label">Password</span><input type="password" id="loginPass" placeholder="Enter password"></div>
+                <button id="doLogin" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;"><i class="fas fa-sign-in-alt"></i> Login</button>
+                <button id="showSignupBtn" class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:10px;"><i class="fas fa-user-plus"></i> Create Account</button>
+            </div>
+            <div id="signupForm" style="display:none;">
+                <div class="input-wrap"><span class="input-label">Full Name</span><input id="fullName" placeholder="Your full name"></div>
+                <div class="input-wrap"><span class="input-label">Username</span><input id="username" placeholder="Choose username"></div>
+                <div class="input-wrap"><span class="input-label">Email</span><input id="gmail" placeholder="Email address"></div>
+                <div class="input-wrap"><span class="input-label">Phone</span><input id="phoneNum" placeholder="Phone number"></div>
+                <div class="input-wrap"><span class="input-label">Account Type</span><select id="userType"><option>Commission Based</option><option>Salary Based</option></select></div>
+                <div class="input-wrap"><span class="input-label">Password</span><input id="pass" type="password" placeholder="Create password"></div>
+                <div class="input-wrap"><span class="input-label">Confirm Password</span><input id="confirmPass" type="password" placeholder="Confirm password"></div>
+                <button id="doSignup" class="btn btn-success" style="width:100%;justify-content:center;margin-top:8px;"><i class="fas fa-user-plus"></i> Register</button>
+                <button id="backLogin" class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:10px;"><i class="fas fa-arrow-left"></i> Back to Login</button>
+            </div>
+        </div>
+    `;
+    document.getElementById("doLogin")?.addEventListener("click", async () => {
+        let res = await apiCall("login", { email:document.getElementById("loginEmail").value, pass:document.getElementById("loginPass").value });
+        if(res.success) { localStorage.setItem("mts_token", res.token); location.reload(); }
+        else showToast(res.error||"Login failed", true);
+    });
+    document.getElementById("showSignupBtn")?.addEventListener("click", () => {
+        document.getElementById("loginForm").style.display="none";
+        document.getElementById("signupForm").style.display="block";
+    });
+    document.getElementById("backLogin")?.addEventListener("click", () => {
+        document.getElementById("loginForm").style.display="block";
+        document.getElementById("signupForm").style.display="none";
+    });
+    document.getElementById("doSignup")?.addEventListener("click", async () => {
+        let p=document.getElementById("pass").value, c=document.getElementById("confirmPass").value;
+        if(p!==c){ showToast("Passwords don't match",true); return; }
+        let res = await apiCall("signup",{
+            fullName:document.getElementById("fullName").value,
+            username:document.getElementById("username").value,
+            gmail:document.getElementById("gmail").value,
+            phone:document.getElementById("phoneNum").value,
+            userType:document.getElementById("userType").value,
+            password:p
+        });
+        if(res.success){ showToast("Account created! Please login."); document.getElementById("loginForm").style.display="block"; document.getElementById("signupForm").style.display="none"; }
+        else showToast(res.error||"Signup failed",true);
+    });
+}
+
+// ─── HOME / ORDER PAGE ────────────────────────────────────────────────────
+async function renderHome() {
+    await loadServices();
+
+    let platformIconsHtml = platforms.map(p => `
+        <div class="platform-icon-item" data-platform="${p.name}">
+            <i class="${p.icon}" style="color:${p.color}"></i>
+            <span>${p.name}</span>
+        </div>
+    `).join('');
+
+    let platformOptions = platforms.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+
+    document.getElementById("pageContent").innerHTML = `
+        <div class="balance-card">
+            <div class="balance-icon">💰</div>
+            <div>
+                <div class="balance-label">Available Balance</div>
+                <div class="balance-amount">${formatPrice(currentUser.wallet||0)}</div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:4px;">Place New Order</div>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:20px;">Select a platform and service to get started</p>
+
+            <!-- STEP 1: Platform -->
+            <div class="section-label">Step 1 — Select Platform</div>
+            <div class="platform-icons" id="platformIconsList">${platformIconsHtml}</div>
+            <div class="input-wrap">
+                <span class="input-label">Platform</span>
+                <select id="platformSelect">
+                    <option value="">-- Choose a Platform --</option>
+                    ${platformOptions}
+                </select>
+            </div>
+
+            <!-- STEP 2: Category -->
+            <div id="categorySection" style="display:none;">
+                <hr class="divider">
+                <div class="section-label">Step 2 — Filter by Category</div>
+                <div id="categoryButtons" class="category-buttons"></div>
+            </div>
+
+            <!-- STEP 3: Service -->
+            <div id="serviceStep" style="display:none;">
+                <hr class="divider">
+                <div class="section-label">Step 3 — Select Service</div>
+                <div class="input-wrap">
+                    <span class="input-label">Service</span>
+                    <select id="serviceSelect">
+                        <option value="">-- Choose a Service --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Service Description -->
+            <div id="serviceDescriptionBox" style="display:none;" class="description-box">
+                <h5><i class="fas fa-info-circle"></i> &nbsp;Service Description</h5>
+                <div id="serviceDescriptionText"></div>
+            </div>
+
+            <!-- Service Detail Tags -->
+            <div id="serviceInfo" style="display:none;"></div>
+
+            <!-- STEP 4: Quantity & Extra Fields -->
+            <div id="orderFields" style="display:none;">
+                <hr class="divider">
+                <div class="section-label">Step 4 — Order Details</div>
+                
+                <!-- Quantity -->
+                <div class="input-wrap">
+                    <span class="input-label">Quantity <span id="qtyHint" style="color:var(--muted);"></span></span>
+                    <input type="number" id="quantity" placeholder="Enter quantity" min="1">
+                    <div id="qtyWarning" class="qty-warning" style="display:none;"></div>
+                </div>
+
+                <!-- Dynamic Extra Fields injected here -->
+                <div id="extraFields"></div>
+
+                <!-- Service Description box above summary -->
+                <div id="serviceDescriptionAboveSummary" style="display:none;" class="description-box" style="margin-top:14px;">
+                    <h5><i class="fas fa-align-left"></i> &nbsp;Service Info</h5>
+                    <div id="serviceDescriptionAboveText"></div>
+                </div>
+
+                <!-- Order Summary -->
+                <div id="orderSummary" style="display:none;" class="order-summary">
+                    <h4><i class="fas fa-receipt"></i> Order Summary</h4>
+                    <div class="summary-row">
+                        <span class="label">Service</span>
+                        <span class="value" id="sumService">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="label">Platform</span>
+                        <span class="value" id="sumPlatform">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="label">Quantity</span>
+                        <span class="value" id="sumQty">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="label">Rate</span>
+                        <span class="value" id="sumRate">—</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="label">Delivery</span>
+                        <span class="value" id="sumDelivery">—</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span class="label" style="font-size:15px;font-weight:700;color:var(--text);">Total</span>
+                        <span class="value" id="sumTotal">—</span>
+                    </div>
+                </div>
+
+                <!-- Action buttons -->
+                <div style="display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;">
+                    <button id="placeOrderBtn" class="btn btn-success" style="flex:1;justify-content:center;" disabled>
+                        <i class="fas fa-paper-plane"></i> Place Order
+                    </button>
+                    <button id="clearFormBtn" class="btn btn-secondary" style="justify-content:center;">
+                        <i class="fas fa-times"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // ── Platform icon clicks ──
+    document.querySelectorAll('#platformIconsList .platform-icon-item').forEach(el => {
+        el.addEventListener('click', () => {
+            document.querySelectorAll('#platformIconsList .platform-icon-item').forEach(e=>e.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('platformSelect').value = el.dataset.platform;
+            onPlatformChange();
+        });
+    });
+
+    document.getElementById("platformSelect").addEventListener("change", () => {
+        let val = document.getElementById("platformSelect").value;
+        document.querySelectorAll('#platformIconsList .platform-icon-item').forEach(e=>{
+            e.classList.toggle('active', e.dataset.platform===val);
+        });
+        onPlatformChange();
+    });
+
+    document.getElementById("serviceSelect").addEventListener("change", onServiceChange);
+    document.getElementById("quantity").addEventListener("input", onQtyChange);
+    document.getElementById("placeOrderBtn").addEventListener("click", placeOrder);
+    document.getElementById("clearFormBtn").addEventListener("click", clearOrderForm);
+}
+
+// ── Platform selected ──────────────────────────────────────────────────────
+function onPlatformChange() {
+    selectedPlatform = document.getElementById("platformSelect").value;
+    selectedCategory = "All";
+    selectedService = null;
+    resetServiceUI();
+
+    let catSection = document.getElementById("categorySection");
+    let serviceStep = document.getElementById("serviceStep");
+
+    if(!selectedPlatform) { catSection.style.display="none"; serviceStep.style.display="none"; return; }
+
+    // Category buttons
+    let cats = platformCategories[selectedPlatform] || [];
+    let allCats = ["All", ...cats];
+    document.getElementById("categoryButtons").innerHTML = allCats.map(c =>
+        `<div class="category-btn ${c==="All"?"active":""}" data-cat="${c}">${c}</div>`
+    ).join('');
+    catSection.style.display = "block";
+    serviceStep.style.display = "block";
+
+    document.querySelectorAll('.category-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.category-btn').forEach(b=>b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedCategory = btn.dataset.cat;
+            updateServiceDropdown();
+            resetServiceUI();
+        });
+    });
+
+    updateServiceDropdown();
+}
+
+// ── Filter services into dropdown ─────────────────────────────────────────
+function updateServiceDropdown() {
+    let filtered = allServices.filter(s => {
+        let matchPlat = !selectedPlatform || s.platform === selectedPlatform;
+        let matchCat  = selectedCategory === "All" || s.category === selectedCategory;
+        return matchPlat && matchCat;
+    });
+
+    let sel = document.getElementById("serviceSelect");
+    sel.innerHTML = `<option value="">-- Choose a Service --</option>` +
+        filtered.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+// ── Reset service-related UI ───────────────────────────────────────────────
+function resetServiceUI() {
+    selectedService = null;
+    document.getElementById("serviceInfo").style.display = "none";
+    document.getElementById("serviceDescriptionBox").style.display = "none";
+    document.getElementById("orderFields").style.display = "none";
+    document.getElementById("orderSummary").style.display = "none";
+    document.getElementById("extraFields").innerHTML = "";
+    document.getElementById("placeOrderBtn").disabled = true;
+}
+
+// ── Service selected ───────────────────────────────────────────────────────
+function onServiceChange() {
+    let id = document.getElementById("serviceSelect").value;
+    if(!id) { resetServiceUI(); return; }
+
+    selectedService = allServices.find(s => s.id === id);
+    if(!selectedService) return;
+
+    let s = selectedService;
+    document.getElementById("orderFields").style.display = "block";
+
+    // Show description
+    document.getElementById("serviceDescriptionBox").style.display = "block";
+    document.getElementById("serviceDescriptionText").innerHTML = s.description || "No description available.";
+
+    // Qty hints
+    document.getElementById("qtyHint").textContent = s.minQty ? `(Min: ${s.minQty.toLocaleString()} / Max: ${s.maxQty.toLocaleString()})` : "";
+    document.getElementById("quantity").min = s.minQty || 1;
+    document.getElementById("quantity").max = s.maxQty || 999999;
+    document.getElementById("quantity").value = "";
+
+    // Rate badge + tags
+    let rateBadge = "";
+    if(s.per1k) {
+        let rateDisp = formatPrice(s.pricePerUnit);
+        rateBadge = `<div class="rate-badge"><i class="fas fa-tag"></i> ${rateDisp} per 1,000</div>`;
+    } else if(s.isAccount) {
+        let rateDisp = formatPrice(s.pricePerUnit);
+        rateBadge = `<div class="rate-badge"><i class="fas fa-user"></i> ${rateDisp} per account</div>`;
+    } else {
+        let rateDisp = formatPrice(s.pricePerUnit);
+        rateBadge = `<div class="rate-badge"><i class="fas fa-tag"></i> ${rateDisp} per unit</div>`;
+    }
+
+    let tags = [];
+    if(s.per1k)         tags.push(`<span class="service-tag warn">Per 1K</span>`);
+    if(s.isAccount)     tags.push(`<span class="service-tag success">Account</span>`);
+    if(s.requireEmail)  tags.push(`<span class="service-tag">Email Required</span>`);
+    if(s.requireLink)   tags.push(`<span class="service-tag">Link Required</span>`);
+    if(s.targetCountry) tags.push(`<span class="service-tag">Country Target</span>`);
+    if(s.customComment) tags.push(`<span class="service-tag warn">Custom Comment</span>`);
+
+    document.getElementById("serviceInfo").style.display = "block";
+    document.getElementById("serviceInfo").innerHTML = `
+        <div class="service-detail-box">
+            <h4><i class="fas fa-info-circle"></i> Service Details — ID: ${s.id}</h4>
+            ${rateBadge}
+            <div style="margin-top:6px;font-size:13px;color:var(--muted);">
+                Delivery: <strong style="color:var(--text);">${s.deliveryTime||"Varies"}</strong>
+            </div>
+            <div class="service-tags">${tags.join('')}</div>
+        </div>
+    `;
+
+    // Build extra fields
+    buildExtraFields(s);
+
+    document.getElementById("orderSummary").style.display = "none";
+    document.getElementById("placeOrderBtn").disabled = true;
+    document.getElementById("quantity").value = "";
+    document.getElementById("qtyWarning").style.display = "none";
+}
+
+// ── Build dynamic extra fields ─────────────────────────────────────────────
+function buildExtraFields(s) {
+    let html = "";
+
+    if(s.requireLink) {
+        html += `
+            <div class="input-wrap extra-field-section">
+                <span class="input-label"><i class="fas fa-link" style="color:var(--accent);"></i> Profile / Page / Post Link <span style="color:var(--danger);">*</span></span>
+                <input type="url" id="fieldLink" placeholder="https://...">
+                <div class="qty-warning" id="linkErr" style="display:none;"><i class="fas fa-exclamation-triangle"></i> Link is required</div>
+            </div>
+        `;
+    }
+
+    if(s.requireEmail) {
+        html += `
+            <div class="input-wrap extra-field-section">
+                <span class="input-label"><i class="fas fa-envelope" style="color:var(--accent);"></i> Email Address <span style="color:var(--danger);">*</span></span>
+                <input type="email" id="fieldEmail" placeholder="your@email.com">
+                <div class="qty-warning" id="emailErr" style="display:none;"><i class="fas fa-exclamation-triangle"></i> Valid email is required</div>
+            </div>
+        `;
+    }
+
+    if(s.targetCountry) {
+        let countryOpts = COUNTRIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        html += `
+            <div class="input-wrap extra-field-section">
+                <span class="input-label"><i class="fas fa-globe" style="color:var(--accent);"></i> Target Country <span style="color:var(--danger);">*</span></span>
+                <select id="fieldCountry">
+                    <option value="">-- Select Country --</option>
+                    ${countryOpts}
+                </select>
+                <div class="qty-warning" id="countryErr" style="display:none;"><i class="fas fa-exclamation-triangle"></i> Please select a country</div>
+            </div>
+        `;
+    }
+
+    if(s.customComment) {
+        html += `
+            <div class="input-wrap extra-field-section">
+                <span class="input-label"><i class="fas fa-comment" style="color:var(--accent);"></i> Custom Comments <span style="color:var(--danger);">*</span></span>
+                <textarea id="fieldComments" placeholder="Enter your comments here (one per line)..."></textarea>
+                <div style="font-size:11px;color:var(--muted);margin-top:4px;"><i class="fas fa-info-circle"></i> Enter one comment per line. Each line will be used as a separate comment.</div>
+                <div class="qty-warning" id="commentErr" style="display:none;"><i class="fas fa-exclamation-triangle"></i> Comments are required</div>
+            </div>
+        `;
+    }
+
+    document.getElementById("extraFields").innerHTML = html;
+
+    // Attach realtime recheck
+    ["fieldLink","fieldEmail","fieldCountry","fieldComments"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", onQtyChange);
+        document.getElementById(id)?.addEventListener("change", onQtyChange);
+    });
+}
+
+// ── Qty changed → recalculate ──────────────────────────────────────────────
+function onQtyChange() {
+    if(!selectedService) return;
+    let s = selectedService;
+    let qty = parseInt(document.getElementById("quantity").value) || 0;
+    let warn = document.getElementById("qtyWarning");
+
+    if(qty < 1) { document.getElementById("orderSummary").style.display="none"; document.getElementById("placeOrderBtn").disabled=true; warn.style.display="none"; return; }
+    if(qty < s.minQty) {
+        warn.style.display = "flex";
+        warn.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Minimum quantity is ${s.minQty.toLocaleString()}`;
+        document.getElementById("orderSummary").style.display="none";
+        document.getElementById("placeOrderBtn").disabled=true;
+        return;
+    }
+    if(qty > s.maxQty) {
+        warn.style.display = "flex";
+        warn.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Maximum quantity is ${s.maxQty.toLocaleString()}`;
+        document.getElementById("orderSummary").style.display="none";
+        document.getElementById("placeOrderBtn").disabled=true;
+        return;
+    }
+    warn.style.display = "none";
+
+    // Calculate total
+    let total;
+    if(s.per1k) {
+        total = (s.pricePerUnit / 1000) * qty;
+    } else {
+        total = s.pricePerUnit * qty;
+    }
+
+    let rateLabel = s.per1k
+        ? `${formatPrice(s.pricePerUnit)} / 1K`
+        : (s.isAccount ? `${formatPrice(s.pricePerUnit)} / account` : `${formatPrice(s.pricePerUnit)} / unit`);
+
+    document.getElementById("sumService").textContent   = s.name;
+    document.getElementById("sumPlatform").textContent  = s.platform;
+    document.getElementById("sumQty").textContent       = qty.toLocaleString();
+    document.getElementById("sumRate").textContent      = rateLabel;
+    document.getElementById("sumDelivery").textContent  = s.deliveryTime || "Varies";
+    document.getElementById("sumTotal").textContent     = formatPrice(total);
+    document.getElementById("orderSummary").style.display = "block";
+    document.getElementById("placeOrderBtn").disabled = false;
+}
+
+// ── Validate & Place Order ─────────────────────────────────────────────────
+async function placeOrder() {
+    let s = selectedService;
+    if(!s) return;
+
+    let qty = parseInt(document.getElementById("quantity").value) || 0;
+    let valid = true;
+
+    // Validate qty
+    if(qty < s.minQty || qty > s.maxQty) { showToast("⚠️ Invalid quantity", true); return; }
+
+    // Validate extra fields
+    if(s.requireLink) {
+        let v = document.getElementById("fieldLink")?.value?.trim();
+        if(!v) {
+            document.getElementById("fieldLink").classList.add("error");
+            document.getElementById("linkErr").style.display="flex";
+            valid = false;
+        } else { document.getElementById("fieldLink").classList.remove("error"); document.getElementById("linkErr").style.display="none"; }
+    }
+    if(s.requireEmail) {
+        let v = document.getElementById("fieldEmail")?.value?.trim();
+        let emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        if(!v || !emailOk) {
+            document.getElementById("fieldEmail").classList.add("error");
+            document.getElementById("emailErr").style.display="flex";
+            valid = false;
+        } else { document.getElementById("fieldEmail").classList.remove("error"); document.getElementById("emailErr").style.display="none"; }
+    }
+    if(s.targetCountry) {
+        let v = document.getElementById("fieldCountry")?.value;
+        if(!v) {
+            document.getElementById("fieldCountry").classList.add("error");
+            document.getElementById("countryErr").style.display="flex";
+            valid = false;
+        } else { document.getElementById("fieldCountry").classList.remove("error"); document.getElementById("countryErr").style.display="none"; }
+    }
+    if(s.customComment) {
+        let v = document.getElementById("fieldComments")?.value?.trim();
+        if(!v) {
+            document.getElementById("fieldComments").classList.add("error");
+            document.getElementById("commentErr").style.display="flex";
+            valid = false;
+        } else { document.getElementById("fieldComments").classList.remove("error"); document.getElementById("commentErr").style.display="none"; }
+    }
+
+    if(!valid) { showToast("⚠️ Please fill all required fields", true); return; }
+
+    let btn = document.getElementById("placeOrderBtn");
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Placing Order...`;
+
+    let total = s.per1k ? (s.pricePerUnit/1000)*qty : s.pricePerUnit*qty;
+    let now = new Date();
+    let dateStr = now.toLocaleDateString('en-PK',{day:'2-digit',month:'short',year:'numeric'});
+    let timeStr = now.toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    let orderId = genOrderId();
+
+    let orderData = {
+        orderId,
+        serviceId: s.id,
+        serviceName: s.name,
+        platform: s.platform,
+        category: s.category,
+        quantity: qty,
+        pricePerUnit: s.pricePerUnit,
+        totalPrice: total,
+        link: document.getElementById("fieldLink")?.value?.trim() || "",
+        email: document.getElementById("fieldEmail")?.value?.trim() || "",
+        country: document.getElementById("fieldCountry")?.value || "",
+        comments: document.getElementById("fieldComments")?.value?.trim() || "",
+        deliveryTime: s.deliveryTime,
+        description: s.description,
+        timestamp: now.toISOString(),
+        userId: currentUser?.username || "guest"
+    };
+
+    // API call
+    let res = await apiCall("placeOrder", orderData);
+
+    btn.disabled = false;
+    btn.innerHTML = `<i class="fas fa-paper-plane"></i> Place Order`;
+
+    // Build success modal
+    let details = [
+        { key:"Order ID",         val:`<span class="order-id-badge">${orderId}</span>` },
+        { key:"Platform",         val:s.platform },
+        { key:"Service ID",       val:s.id },
+        { key:"Service Name",     val:s.name },
+        { key:"Description",      val:s.description||"—" },
+        { key:"Quantity",         val:qty.toLocaleString() },
+        { key:"Rate",             val: s.per1k ? `${formatPrice(s.pricePerUnit)} / 1K` : `${formatPrice(s.pricePerUnit)} / unit` },
+        { key:"Total Amount",     val:`<strong style="color:var(--success);">${formatPrice(total)}</strong>` },
+        { key:"Delivery Time",    val:s.deliveryTime||"Varies" },
+    ];
+    if(orderData.link)     details.push({ key:"Link",           val:`<a href="${orderData.link}" target="_blank" style="color:var(--accent);word-break:break-all;">${orderData.link}</a>` });
+    if(orderData.email)    details.push({ key:"Email",          val:orderData.email });
+    if(orderData.country)  details.push({ key:"Target Country", val:orderData.country });
+    if(orderData.comments) details.push({ key:"Comments",       val:`<pre style="white-space:pre-wrap;font-size:12px;">${orderData.comments}</pre>` });
+    details.push({ key:"Date & Time", val:`${dateStr} at ${timeStr}` });
+
+    document.getElementById("orderDetails").innerHTML = details.map(d => `
+        <div class="order-detail-row">
+            <span class="key">${d.key}</span>
+            <span class="val">${d.val}</span>
+        </div>
+    `).join('');
+
+    document.getElementById("modalOverlay").style.display = "block";
+    let modal = document.getElementById("successModal");
+    modal.style.display = "block";
+    setTimeout(() => modal.classList.add('show'), 10);
+    showToast(`✅ Order ${orderId} placed!`);
+}
+
+// ── Clear form ─────────────────────────────────────────────────────────────
+function clearOrderForm() {
+    selectedService = null; selectedPlatform = ""; selectedCategory = "All";
+    document.getElementById("platformSelect").value = "";
+    document.querySelectorAll('.platform-icon-item').forEach(e=>e.classList.remove('active'));
+    document.getElementById("categorySection").style.display="none";
+    document.getElementById("serviceStep").style.display="none";
+    document.getElementById("serviceInfo").style.display="none";
+    document.getElementById("serviceDescriptionBox").style.display="none";
+    document.getElementById("orderFields").style.display="none";
+    document.getElementById("orderSummary").style.display="none";
+    document.getElementById("extraFields").innerHTML="";
+    document.getElementById("placeOrderBtn").disabled=true;
+}
+
+// ─── SIDEBAR & NAV ────────────────────────────────────────────────────────
+document.getElementById("menuBtn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("overlay").style.display = "block";
+});
+document.getElementById("closeSidebar").addEventListener("click", closeSidebar);
+document.getElementById("overlay").addEventListener("click", closeSidebar);
+function closeSidebar() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("overlay").style.display = "none";
+}
+document.getElementById("modalOverlay").addEventListener("click", closeModal);
+
+document.querySelectorAll('[data-page]').forEach(a => {
+    a.addEventListener('click', e => {
+        e.preventDefault();
+        closeSidebar();
+        showToast(`📄 ${a.dataset.page} page coming soon`);
+    });
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("mts_token");
+    location.reload();
+});
+document.getElementById("refreshBtn").addEventListener("click", () => renderHome());
+
+// ── Currency switcher ──────────────────────────────────────────────────────
+document.querySelectorAll('.currency-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.currency-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCurrency = btn.dataset.curr;
+        renderHome();
+        closeSidebar();
+    });
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+(async () => {
+    let ok = await checkAuth();
+    if(ok) renderHome();
+})();
+</script>
+</body>
+</html>
